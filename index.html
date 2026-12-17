@@ -1345,7 +1345,6 @@ body,.how,.final,#depoimentos,#servicos,#galeria,#duvidas,#estilo{background:#ff
 
   /* Noivas: vídeos tocam só quando aparecem na tela */
   (function(){const vs=[...document.querySelectorAll('.nvx video')];if(!vs.length)return;
-    if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
     if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>es.forEach(en=>en.isIntersecting?en.target.play().catch(()=>{}):en.target.pause()),{threshold:.35});vs.forEach(v=>io.observe(v));}
     else vs.forEach(v=>v.play().catch(()=>{}));
   })();
@@ -1363,6 +1362,18 @@ body,.how,.final,#depoimentos,#servicos,#galeria,#duvidas,#estilo{background:#ff
   })();
 </script>
 <script>
+
+  /* Vídeos no celular: força mudo + inline, toca ao aparecer na tela e tenta de novo no primeiro toque (modo de economia de bateria bloqueia o autoplay) */
+  (function(){const vs=[...document.querySelectorAll('video')];if(!vs.length)return;
+    vs.forEach(v=>{v.muted=true;v.defaultMuted=true;v.setAttribute('muted','');v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.loop=true;});
+    const vis=new Set(),go=v=>{const p=v.play();if(p&&p.catch)p.catch(()=>{});};
+    if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){vis.add(e.target);go(e.target);}else{vis.delete(e.target);e.target.pause();}}),{threshold:.2});vs.forEach(v=>io.observe(v));}
+    else vs.forEach(go);
+    const again=()=>vis.forEach(v=>{if(v.paused)go(v);});
+    ['touchend','pointerup','click','scroll'].forEach(t=>addEventListener(t,again,{passive:true}));
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)again();});
+    addEventListener('pageshow',again);
+  })();
 </script>
 </body>
 </html>
